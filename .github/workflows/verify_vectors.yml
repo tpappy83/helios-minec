@@ -1,0 +1,36 @@
+name: Helios Conformance Verification
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt || true
+
+      - name: Run Helios Vector Simulation
+        run: |
+          python simulations/run_vectors.py
+
+      - name: Fail if any vector mismatches expected outcome
+        run: |
+          python - << 'EOF'
+import json, subprocess, sys
+out = subprocess.check_output(['python', 'simulations/run_vectors.py']).decode()
+if 'FAIL' in out:
+    print(out)
+    sys.exit(1)
+print(out)
+EOF
